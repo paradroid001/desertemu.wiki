@@ -4,7 +4,7 @@
 - https://en.wikipedia.org/wiki/Comparison_of_platform_virtualization_software
 - https://www.attify.com/attifyos
 - https://boschko.ca/qemu-emulating-firmware/
-- https://medium.com/csg-govtech/- when-you-have-no-money-and-want-to-find-bugs-in-routers-cd9786856bdc
+- https://medium.com/csg-govtech/-when-you-have-no-money-and-want-to-find-bugs-in-routers-cd9786856bdc
 ### Reversing:
 - https://scottc130.medium.com/introduction-to-reverse-engineering-understanding-basic-compiled-code-69975cf2ef82
 - https://tuttlem.github.io/2015/01/12/a-simple-example-with-gcc-and-objdump.html
