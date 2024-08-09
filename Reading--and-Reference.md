@@ -1,3 +1,5 @@
+### Containers
+- https://www.youtube.com/watch?v=8fi7uSYlOdc&t=9s&pp=ygUXY29udGFpbmVycyBmcm9tIHNjcmF0Y2g%3D
 ### Emulation
 - https://www.zerodayinitiative.com/blog/2020/5/27/mindshare-how-to-just-emulate-it-with-qemu
 - https://secnigma.wordpress.com/2022/01/18/a-beginners-guide-into-router-hacking-and-firmware-emulation/
