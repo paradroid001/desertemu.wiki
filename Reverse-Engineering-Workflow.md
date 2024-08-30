@@ -123,7 +123,7 @@ admin:1234:0:0:root:/:/bin/sh
 
 Here we can see a password of 1234 for the admin user in an old `passwd` file.
 
-
+--------------------------------------------------------------------------
 # Reverse Engineering: Part 2 - Running the Firmware on an Emulated System
 
 ## Find the Linux kernel version
