@@ -1,4 +1,4 @@
-# Reverse Engineering: Part 1 - Firmware Reconnaissance and Information Gathering: A Walkthrough
+# Reverse Engineering: Part 1 - Firmware Reconnaissance and Information Gathering
 
 
 ## Install Packages
