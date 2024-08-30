@@ -182,10 +182,10 @@ As shown above, I need Linux kernel 2.6.36 compiled for little-endian 32-bit MIP
 
 ### Where possible, download a pre-built kernel
 Here are some good resources:
-https://people.debian.org/~aurel32/qemu/  # some Linux kernels and Debian file systems
-https://people.debian.org/~gio/dqib/
+* https://people.debian.org/~aurel32/qemu/
+* https://people.debian.org/~gio/dqib/
 
-Unfortunately in the case of the TPLINK router, there isn't a 2.6.36 readily available for MIPS.
+Unfortunately in the case of the TPLINK router, there isn't a 2.6.36 kernel readily available for MIPS.
 
 ### With Buildroot
 #### Download and extract Buildroot
