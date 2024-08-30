@@ -122,3 +122,291 @@ admin:1234:0:0:root:/:/bin/sh
 ```
 
 Here we can see a password of 1234 for the admin user in an old `passwd` file.
+
+
+# Reverse Engineering: Part 2 - Running the Firmware on an Emulated System
+
+## Find the Linux kernel version
+``` bash
+$ ls lib/modules/
+afc.ko  ipt_STAT.ko  ipv6_pass_through.ko  kmdir  l2tp_ppp.ko  pppol2tp.ko  pptp.ko  tp_domain.ko
+```
+
+``` bash
+$ modinfo lib/modules/tp_domain.ko
+filename:       /home/crisp/desertemu/test/firmware/TPLINK-Archer-C20/extractedfs/lib/modules/tp_domain.ko
+alias:          tp_domain
+description:    The domain name tplinklogin.net.
+author:         Huang Wenzhong <huangwenzhong@tp-link.net>
+license:        GPL
+depends:
+vermagic:       2.6.36 mod_unload MIPS32_R2 32BIT
+parm:           lan_ip:uint
+parm:           lan_domain_buffer:charp
+parm:           anydns:int
+```
+
+Here we can see the kernel module is version 2.6.36, compiled for MIPS 32-bit architecture.
+
+## Find the required libraries
+``` bash
+$ readelf -d bin/busybox
+
+Dynamic section at offset 0x148 contains 21 entries:
+  Tag        Type                         Name/Value
+ 0x00000001 (NEEDED)                     Shared library: [libcrypt.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libm.so.0]
+ 0x00000001 (NEEDED)                     Shared library: [libc.so.0]
+ 0x0000000c (INIT)                       0x402a28
+ 0x0000000d (FINI)                       0x446060
+ 0x00000004 (HASH)                       0x400218
+ 0x00000005 (STRTAB)                     0x401f78
+ 0x00000006 (SYMTAB)                     0x400b48
+ 0x0000000a (STRSZ)                      2733 (bytes)
+ 0x0000000b (SYMENT)                     16 (bytes)
+ 0x70000016 (MIPS_RLD_MAP)               0x45c854
+ 0x00000015 (DEBUG)                      0x0
+ 0x00000003 (PLTGOT)                     0x45c860
+ 0x70000001 (MIPS_RLD_VERSION)           1
+ 0x70000005 (MIPS_FLAGS)                 NOTPOT
+ 0x70000006 (MIPS_BASE_ADDRESS)          0x400000
+ 0x7000000a (MIPS_LOCAL_GOTNO)           44
+ 0x70000011 (MIPS_SYMTABNO)              323
+ 0x70000012 (MIPS_UNREFEXTNO)            34
+ 0x70000013 (MIPS_GOTSYM)                0x2e
+ 0x00000000 (NULL)                       0x0
+```
+
+## Get the Linux kernel
+As shown above, I need Linux kernel 2.6.36 compiled for little-endian 32-bit MIPS.
+
+### Where possible, download a pre-built kernel
+Here are some good resources:
+https://people.debian.org/~aurel32/qemu/  # some Linux kernels and Debian file systems
+https://people.debian.org/~gio/dqib/
+
+Unfortunately in the case of the TPLINK router, there isn't a 2.6.36 readily available for MIPS.
+
+### With Buildroot
+#### Download and extract Buildroot
+``` bash
+$ wget https://buildroot.org/downloads/buildroot-2024.05.2.tar.gz
+$ tar xzf buildroot-2024.05.2.tar.gz
+$ cd buildroot-2024.05.2
+```
+
+#### Install build pre-requisites
+**NOTE:** This list taken from the mandatory packages in the [buildroot manual](https://buildroot.org/downloads/manual/manual.html). 
+``` bash
+$ sudo apt install -y \
+	sed \
+	make \
+	binutils \
+	build-essential \
+	diffutils \
+	gcc \
+	g++ \
+	bash \
+	patch \
+	gzip \
+	bzip2 \
+	perl \
+	tar \
+	cpio \
+	unzip \
+	rsync \
+	file \
+	bc \
+	findutils \
+	wget \
+	ncurses-dev
+```
+
+#### Display pre-configured MIPS build configs
+```
+$ make list-defconfigs | grep mips
+  qemu_mips32r2_malta_defconfig       - Build for qemu_mips32r2_malta
+  qemu_mips32r2el_malta_defconfig     - Build for qemu_mips32r2el_malta
+  qemu_mips32r6_malta_defconfig       - Build for qemu_mips32r6_malta
+  qemu_mips32r6el_malta_defconfig     - Build for qemu_mips32r6el_malta
+  qemu_mips64_malta_defconfig         - Build for qemu_mips64_malta
+  qemu_mips64el_malta_defconfig       - Build for qemu_mips64el_malta
+  qemu_mips64r6_malta_defconfig       - Build for qemu_mips64r6_malta
+  qemu_mips64r6el_malta_defconfig     - Build for qemu_mips64r6el_malta
+```
+
+#### Make a build config for the MIPS32 LSB architecture
+```
+$ make qemu_mips32r2el_malta_defconfig
+#
+# configuration written to /mnt/c/develop/buildroot-2024.05.2/.config
+#
+```
+
+#### Update the kernel version
+```
+$ make menuconfig
+> Kernel
+> (...) Kernel version
+> 2.6.36
+> Ok
+> Exit
+> Toolchain
+> Custom kernel headers series
+> 2.6.x
+> Exit
+> Exit
+> Yes to save
+```
+
+==**Experiencing the current error**==
+```
+extra/scripts/gen_bits_syscall_h.sh: 37: /mnt/c/develop/buildroot-2024.05.2/output/host/bin/mipsel-buildroot-linux-uclibc-gcc: not found
+extra/scripts/gen_bits_syscall_h.sh: 32: /mnt/c/develop/buildroot-2024.05.2/output/host/bin/mipsel-buildroot-linux-uclibc-gcc: not found
+ERROR: Could not generate syscalls.
+Make sure that you have properly installed kernel headers.
+Your .config KERNEL_HEADERS="" was set to:
+/mnt/c/develop/buildroot-2024.05.2/output/build/linux-headers-2.6.36/usr/include/
+make[2]: *** [Makefile.in:196: include/bits/sysnum.h] Error 1
+make[1]: *** [Makefile.in:61: include/bits/uClibc_config.h] Error 2
+make[1]: Leaving directory '/mnt/c/develop/buildroot-2024.05.2/output/build/uclibc-1.0.48'
+make: *** [package/pkg-generic.mk:283: /mnt/c/develop/buildroot-2024.05.2/output/build/uclibc-1.0.48/.stamp_built] Error 2
+```
+`make uclibc-menuconfig`
+#### Build the kernel
+```
+$ make
+$ sudo make modules_install
+$ sudo make install
+```
+
+**NOTE:** If you get a path error (i.e. `Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`) will running make, this is because you are using WSL and have spaces in your PATH - yay! Here's how to remove them:
+1. Append the below to your `/etc/wsl.conf`, creating the file if necessary.
+```
+[interop]
+appendWindowsPath=false
+```
+2. Shutdown WSL (in a Windows Command Prompt).
+```
+wsl --shutdown
+```
+3. Bring up a new WSL terminal.
+4. Confirm WIndows paths have been removed
+```
+$ echo $PATH
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/snap/bin
+```
+
+### Manually with make
+
+#### Install pre-requisites
+``` bash
+$ sudo apt install -y \
+	build-essential \
+	make \
+	ncurses-dev
+```
+
+#### Download and extract a kernel
+A complete archive of Linux kernels can be found [here](https://mirrors.edge.kernel.org/pub/linux/kernel/). I will download and extract the tarball for 2.6.36.
+``` bash
+$ wget https://mirrors.edge.kernel.org/pub/linux/kernel/v2.6/linux-2.6.36.tar.gz
+$ tar xzf linux-2.6.36.tar.gz
+$ ls
+linux-2.6.36         linux-2.6.36.tar.gz
+$ cd linux-2.6.36
+$ ls
+COPYING        Kbuild       README          block    firmware  init    lib  samples   sound  virt
+CREDITS        MAINTAINERS  REPORTING-BUGS  crypto   fs        ipc     mm   scripts   tools
+Documentation  Makefile     arch            drivers  include   kernel  net  security  usr
+```
+
+```
+$ make menuconfig
+```
+This will launch an interface to customise the kernel configuration. I will leave the default options and select Exit, making sure to save the config.
+
+```
+$ make
+```
+
+If you receive the error `cc1: error: code model kernel does not support PIC mode`, append `-fno-pie` to `KBUILD_CFLAGS += $(KCFLAGS)` in the Makefile like so:
+```
+ifneq ($(KCFLAGS),)
+        $(call warn-assign,CFLAGS)
+        KBUILD_CFLAGS += $(KCFLAGS) -fno-pie
+```
+
+### Download the rootfs
+Modern Debian uses ext4 as its file system, however Linux kernel 2.6.36 only supports up to ext3, so I will use an old version of Debian (squeeze) that uses ext3.
+``` bash
+$ wget https://people.debian.org/~aurel32/qemu/mipsel/debian_squeeze_mipsel_standard.qcow2
+```
+
+## Create an emulated system to run the binary on
+``` bash
+qemu-system-mipsel -M       malta \
+			       -kernel  vmlinux-2.6.32-5-4kc-malta \
+				   -hda     debian_squeeze_mipsel_standard.qcow2 \
+				   -append "root=/dev/sda1 console=tty0" \
+				   -device e1000-82545em,netdev=user.0 \
+				   -netdev user,id=user.0,hostfwd=tcp::5555-:22
+```
+
+When prompted, login with the below credentials:
+```
+Login: root
+Password: root
+```
+
+#### ==An alternative that isn't currently working :)==
+``` bash
+qemu-system-mipsel -M      malta \
+				   -m      256 \
+				   -kernel <kernel_image> \
+				   -nographic \
+                   -hda    <disk_image> \
+				   -net nic,model=e1000 \
+				   -net user, \
+                        hostfwd=tcp::2222=:22, \
+                        hostfwd=tcp::9000-:9000 \
+				   -no-reboot \
+				   -append "root=/dev/hda console=uart0"
+```
+
+## Send the filesystem to the QEMU VM 
+### Create a tarball of the squashfs-root directory
+``` bash
+$ tar czf fs.tar.gz squashfs-root/
+```
+
+### Send it to the VM using SCP
+Ideally, this should work in most cases:
+``` bash
+$ scp -P5555 fs.tar.gz root@127.0.0.1:/root
+```
+
+However, if you get the error `Unable to negotiate with 127.0.0.1 port 5555: no matching host key type found. Their offer: ssh-rsa,ssh-dss`, then you will have to specify an acceptable public key authentication algorithm like so:
+``` bash
+$ scp -o HostKeyAlgorithms=ssh-rsa -P5555 fs.tar.gz root@127.0.0.1:/root
+```
+
+Another issue can arise if you shutdown the VM and start a new instance, thereby creating a new public key on the VM, triggering a "remote host identification has changed" warning/ error. To get around this, don't check for known hosts like so:
+``` bash
+$ scp -o HostKeyAlgorithms=ssh-rsa -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q -P5555 fs.tar.gz root@127.0.0.1:/root
+```
+## Extract the filesystem on QEMU
+``` shell
+root@debian-mipsel:~# tar xzf fs.tar.gz
+```
+
+## Run shell with the squashfs as the root dir
+``` shell
+root@debian-mipsel:~# cd squashfs-root
+root@debian-mipsel:~/squashfs-root# chroot . ./bin/sh
+```
+
+## Run the install script
+``` shell
+/ # ./etc/init.d/rcS
+```
