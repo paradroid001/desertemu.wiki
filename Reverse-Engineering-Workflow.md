@@ -280,7 +280,7 @@ $ sudo make modules_install
 $ sudo make install
 ```
 
-**NOTE:** If you get a path error (i.e. `Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`) will running make, this is because you are using WSL and have spaces in your PATH - yay! Here's how to remove them:
+**NOTE:** If you get a path error (i.e. `Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`) while running make, this is because you are using WSL and have spaces in your PATH - yay! Here's how to remove them:
 1. Append the below to your `/etc/wsl.conf`, creating the file if necessary.
 ```
 [interop]
