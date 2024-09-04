@@ -123,6 +123,8 @@ admin:1234:0:0:root:/:/bin/sh
 
 Here we can see a password of 1234 for the admin user in an old `passwd` file.
 
+
+
 --------------------------------------------------------------------------
 # Reverse Engineering: Part 2 - Running the Firmware on an Emulated System
 
@@ -190,13 +192,13 @@ Unfortunately in the case of the TPLINK router, there isn't a 2.6.36 kernel read
 ### With Buildroot
 #### Download and extract Buildroot
 ``` bash
-$ wget https://buildroot.org/downloads/buildroot-2024.05.2.tar.gz
-$ tar xzf buildroot-2024.05.2.tar.gz
-$ cd buildroot-2024.05.2
+$ wget https://buildroot.org/downloads/buildroot-2013.02-rc1.tar.gz
+$ tar -xvf buildroot-2013.02-rc1.tar.gz
+$ cd buildroot-2013.02-rc1
 ```
 
 #### Install build pre-requisites
-**NOTE:** This list taken from the mandatory packages in the [buildroot manual](https://buildroot.org/downloads/manual/manual.html). 
+**NOTE:** This list is mostly taken from the mandatory packages in the [buildroot manual](https://buildroot.org/downloads/manual/manual.html). 
 ``` bash
 $ sudo apt install -y \
 	sed \
@@ -219,10 +221,25 @@ $ sudo apt install -y \
 	bc \
 	findutils \
 	wget \
-	ncurses-dev
+	ncurses-dev \
+        bison \
+        flex \
+        makeinfo \
 ```
 
-#### Display pre-configured MIPS build configs
+#### Install texinfo from source
+This is required when using Ubuntu 14.04, because the version in the apt repo (5.2.0) is not backwards compatible and causes errors during the build process.
+```
+$ wget http://ftp.gnu.org/gnu/texinfo/texinfo-4.13.tar.gz
+$ tar -xvf texinfo-4.13.tar.gz
+$ cd texinfo-4.13
+$ ./configure
+$ make
+$ sudo make install
+```
+
+#### Display pre-defined build configs
+In newer versions of buildroot, you can run:
 ```
 $ make list-defconfigs | grep mips
   qemu_mips32r2_malta_defconfig       - Build for qemu_mips32r2_malta
@@ -235,6 +252,22 @@ $ make list-defconfigs | grep mips
   qemu_mips64r6el_malta_defconfig     - Build for qemu_mips64r6el_malta
 ```
 
+In older versions, you should just list the `configs/` directory:
+```
+$ ls configs/
+armadeus_apf9328_defconfig  calao_snowball_defconfig       pandaboard_defconfig             qemu_ppc_mpc8544ds_defconfig
+arm_foundationv8_defconfig  calao_usb_a9260_defconfig      phy3250_defconfig                qemu_ppc_virtex_ml507_defconfig
+at91rm9200df_defconfig      calao_usb_a9263_defconfig      qemu_arm_nuri_defconfig          qemu_sh4_r2d_defconfig
+at91sam9260dfc_defconfig    calao_usb_a9g20_lpw_defconfig  qemu_arm_versatile_defconfig     qemu_sparc_ss10_defconfig
+at91sam9261ek_defconfig     ea3250_defconfig               qemu_arm_vexpress_defconfig      qemu_x86_64_defconfig
+at91sam9263ek_defconfig     fdi3250_defconfig              qemu_microblazebe_mmu_defconfig  qemu_x86_defconfig
+at91sam9g20dfc_defconfig    integrator926_defconfig        qemu_microblazeel_mmu_defconfig  s6lx9_microboard_defconfig
+atngw100_defconfig          kb9202_defconfig               qemu_mips64_malta_defconfig      sheevaplug_defconfig
+atstk100x_defconfig         mini2440_defconfig             qemu_mipsel_malta_defconfig
+beaglebone_defconfig        mx53loco_defconfig             qemu_mips_malta_defconfig
+calao_qil_a9260_defconfig   nitrogen6x_defconfig           qemu_ppc_g3beige_defconfig
+```
+
 #### Make a build config for the MIPS32 LSB architecture
 ```
 $ make qemu_mips32r2el_malta_defconfig
@@ -243,39 +276,44 @@ $ make qemu_mips32r2el_malta_defconfig
 #
 ```
 
-#### Update the kernel version
+#### Configure the make settings
 ```
 $ make menuconfig
-> Kernel
-> (...) Kernel version
-> 2.6.36
-> Ok
-> Exit
-> Toolchain
-> Custom kernel headers series
-> 2.6.x
-> Exit
+> Target Architecture --->
+MIPS (little endian)
+> Target Architecture Variant --->
+mips 32r2
+> Toolchain --->
+> Kernel Headers --->
+Manually specified Linux version
+> (...) linux version
+2.6.36
+> uClibc C library Version --->
+0.9.33.x
+> Binutils Version --->
+binutils 2.20.1
+> GCC compiler Version --->
+gcc 4.3.x
+> Enable compiler tls support
+y
+> Filesystem images --->
+> ext2 root filesystem
+y
+> tar the root filesystem
+n
+> Kernel --->
+> Kernel version --->
+Same as toolchain kernel headers
+> Defconfig name
+malta
 > Exit
 > Yes to save
 ```
 
-==**Experiencing the current error**==
-```
-extra/scripts/gen_bits_syscall_h.sh: 37: /mnt/c/develop/buildroot-2024.05.2/output/host/bin/mipsel-buildroot-linux-uclibc-gcc: not found
-extra/scripts/gen_bits_syscall_h.sh: 32: /mnt/c/develop/buildroot-2024.05.2/output/host/bin/mipsel-buildroot-linux-uclibc-gcc: not found
-ERROR: Could not generate syscalls.
-Make sure that you have properly installed kernel headers.
-Your .config KERNEL_HEADERS="" was set to:
-/mnt/c/develop/buildroot-2024.05.2/output/build/linux-headers-2.6.36/usr/include/
-make[2]: *** [Makefile.in:196: include/bits/sysnum.h] Error 1
-make[1]: *** [Makefile.in:61: include/bits/uClibc_config.h] Error 2
-make[1]: Leaving directory '/mnt/c/develop/buildroot-2024.05.2/output/build/uclibc-1.0.48'
-make: *** [package/pkg-generic.mk:283: /mnt/c/develop/buildroot-2024.05.2/output/build/uclibc-1.0.48/.stamp_built] Error 2
-```
 `make uclibc-menuconfig`
 #### Build the kernel
 ```
-$ make
+$ make -j1 V=1 2>&1 | tee build.log
 $ sudo make modules_install
 $ sudo make install
 ```
