@@ -242,10 +242,13 @@ This is required when using Ubuntu 14.04, because the version in the apt repo (5
 mkdir texinfo && cd texinfo 
 wget http://ftp.gnu.org/gnu/texinfo/texinfo-4.13.tar.gz
 tar -xvf texinfo-4.13.tar.gz
+```
+```
 cd texinfo-4.13
 ./configure
 make
 sudo make install
+```
 cd ../../
 rm -rf texinfo/
 ```
@@ -300,9 +303,9 @@ I was experiencing a write error issue with GCC. I used `tee` with verbosity to 
 make -j1 V=1 2>&1 | tee build.log
 ```
 
-**NOTE:** If you are building with WSL you may get the below path error:
-`Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`
-Remove Windows directories from PATH by:
+**NOTE:** If you are building with WSL you may get the below path error:  
+`Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`  
+Remove Windows directories from PATH by:  
 1. Appending the below to your `/etc/wsl.conf`, creating the file if necessary.
 ```
 [interop]
@@ -331,12 +334,13 @@ output/images/vmlinux.bin: data
 
 ## Create an emulated system to run the binary on
 ``` bash
-qemu-system-mipsel -M       malta \
-			       -kernel  vmlinux-2.6.32-5-4kc-malta \
-				   -hda     debian_squeeze_mipsel_standard.qcow2 \
-				   -append "root=/dev/sda1 console=tty0" \
-				   -device e1000-82545em,netdev=user.0 \
-				   -netdev user,id=user.0,hostfwd=tcp::5555-:22
+qemu-system-mipsel \
+  -M       malta \
+  -kernel  vmlinux-2.6.32-5-4kc-malta \
+  -hda     debian_squeeze_mipsel_standard.qcow2 \
+  -append "root=/dev/sda1 console=tty0" \
+  -device e1000-82545em,netdev=user.0 \
+  -netdev user,id=user.0,hostfwd=tcp::5555-:22
 ```
 
 When prompted, login with the below credentials:
@@ -347,17 +351,18 @@ Password: root
 
 #### ==An alternative that isn't currently working :)==
 ``` bash
-qemu-system-mipsel -M      malta \
-				   -m      256 \
-				   -kernel <kernel_image> \
-				   -nographic \
-                   -hda    <disk_image> \
-				   -net nic,model=e1000 \
-				   -net user, \
-                        hostfwd=tcp::2222=:22, \
-                        hostfwd=tcp::9000-:9000 \
-				   -no-reboot \
-				   -append "root=/dev/hda console=uart0"
+qemu-system-mipsel
+  -M      malta \
+  -m      256 \
+  -kernel <kernel_image> \
+  -nographic \
+  -hda    <disk_image> \
+  -net nic,model=e1000 \
+  -net user, \
+       hostfwd=tcp::2222=:22, \
+       hostfwd=tcp::9000-:9000 \
+  -no-reboot \
+  -append "root=/dev/hda console=uart0"
 ```
 
 ## Send the filesystem to the QEMU VM 
