@@ -180,14 +180,21 @@ Dynamic section at offset 0x148 contains 21 entries:
 ```
 
 ## Get a Linux kernel and Root filesystem
-As shown above, I need Linux kernel 2.6.36 compiled for little-endian 32-bit MIPS.
-
-### Download them
-Here are some good resources:
+Here are some resources for downloading kernels and root filesystems:
 * https://people.debian.org/~aurel32/qemu/
 * https://people.debian.org/~gio/dqib/
 
-Unfortunately in the case of the TPLINK router, there isn't a 2.6.36 kernel readily available for MIPS.
+### Download the Linux kernel
+For the TP-Link router I need Linux kernel 2.6.36 compiled for little-endian 32-bit MIPS, however, there isn't one available in the above archives.
+
+### Download the rootfs
+Modern Debian uses ext4 as its file system, however Linux kernel 2.6.36 only supports up to ext3.
+There is a Debian squeeze ext3 filesystem available in the above archives, which you could wget:
+``` bash
+$ wget https://people.debian.org/~aurel32/qemu/mipsel/debian_squeeze_mipsel_standard.qcow2
+```
+However, because I will need to build a kernel anyway, I'll just build a filesystem too.
+
 
 ### Build them with Buildroot
 #### Download and extract Buildroot
@@ -310,12 +317,6 @@ $ file output/images/*
 output/images/rootfs.ext2: Linux rev 0.0 ext2 filesystem data, UUID=00000000-0000-0000-0000-000000000000
 output/images/vmlinux.bin: data
 
-```
-
-### Download the rootfs
-Modern Debian uses ext4 as its file system, however Linux kernel 2.6.36 only supports up to ext3, so I will use an old version of Debian (squeeze) that uses ext3.
-``` bash
-$ wget https://people.debian.org/~aurel32/qemu/mipsel/debian_squeeze_mipsel_standard.qcow2
 ```
 
 ## Create an emulated system to run the binary on
