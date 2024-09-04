@@ -181,6 +181,8 @@ Dynamic section at offset 0x148 contains 21 entries:
 
 ## Get a Linux kernel and Root filesystem
 
+**TEMP DOWNLOAD:** https://filebin.net/jh6btm1pwoq8l0lk
+
 ### Download them
 Here are some resources for downloading kernels and root filesystems:
 * https://people.debian.org/~aurel32/qemu/
@@ -193,7 +195,7 @@ For the TP-Link router I need Linux kernel 2.6.36 compiled for little-endian 32-
 Modern Debian uses ext4 as its file system, however Linux kernel 2.6.36 only supports up to ext3.
 There is a Debian squeeze ext3 filesystem available in the above archives, which you could wget:
 ``` bash
-$ wget https://people.debian.org/~aurel32/qemu/mipsel/debian_squeeze_mipsel_standard.qcow2
+wget https://people.debian.org/~aurel32/qemu/mipsel/debian_squeeze_mipsel_standard.qcow2
 ```
 However, because I will need to build a kernel anyway, I'll just build a filesystem too.
 
@@ -326,10 +328,10 @@ $ echo $PATH
 #### View the created files
 ``` bash
 $ ls output/images
-rootfs.ext2  vmlinux.bin
+rootfs.ext2  vmlinuz
 $ file output/images/*
 output/images/rootfs.ext2: Linux rev 0.0 ext2 filesystem data, UUID=00000000-0000-0000-0000-000000000000
-output/images/vmlinux.bin: data
+output/images/vmlinuz: ELF 32-bit LSB  executable, MIPS, MIPS32 rel2 version 1 (SYSV), statically linked, stripped
 
 ```
 
@@ -337,11 +339,12 @@ output/images/vmlinux.bin: data
 ``` bash
 qemu-system-mipsel \
   -M       malta \
-  -kernel  vmlinux-2.6.32-5-4kc-malta \
+  -kernel  vmlinuz \
   -hda     debian_squeeze_mipsel_standard.qcow2 \
-  -append "root=/dev/sda1 console=tty0" \
-  -device e1000-82545em,netdev=user.0 \
-  -netdev user,id=user.0,hostfwd=tcp::5555-:22
+  -append  "root=/dev/hda1 console=ttyS0" \
+  -device  e1000-82545em,netdev=user.0 \
+  -netdev  user,id=user.0,hostfwd=tcp::5555-:22 \
+  -nographic
 ```
 
 When prompted, login with the below credentials:
