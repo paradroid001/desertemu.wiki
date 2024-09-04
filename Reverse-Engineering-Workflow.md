@@ -179,17 +179,17 @@ Dynamic section at offset 0x148 contains 21 entries:
  0x00000000 (NULL)                       0x0
 ```
 
-## Get the Linux kernel
+## Get a Linux kernel and Root filesystem
 As shown above, I need Linux kernel 2.6.36 compiled for little-endian 32-bit MIPS.
 
-### Where possible, download a pre-built kernel
+### Download them
 Here are some good resources:
 * https://people.debian.org/~aurel32/qemu/
 * https://people.debian.org/~gio/dqib/
 
 Unfortunately in the case of the TPLINK router, there isn't a 2.6.36 kernel readily available for MIPS.
 
-### With Buildroot
+### Build them with Buildroot
 #### Download and extract Buildroot
 ``` bash
 $ wget https://buildroot.org/downloads/buildroot-2013.02-rc1.tar.gz
@@ -238,12 +238,12 @@ $ make
 $ sudo make install
 ```
 
-#### Set complete user permissions for buildroot
+#### Set user permissions for Buildroot
 ``` bash
 chmod -R u+rwx buildroot-2013.02-rc1
 ```
 
-#### Configure the make settings
+#### Configure the build
 ```
 $ cd buildroot-2013.02-rc1
 $ make menuconfig
@@ -278,23 +278,25 @@ malta
 > Yes to save
 ```
 
-#### Build the kernel
+#### Build the kernel and root filesystem
 ```
 $ make -j1 V=1 2>&1 | tee build.log
 ```
 
-**NOTE:** If you get a path error (i.e. `Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`) while running make, this is because you are using WSL and have spaces in your PATH - yay! Here's how to remove them:
-1. Append the below to your `/etc/wsl.conf`, creating the file if necessary.
+**NOTE:** If you are building with WSL you may get the below path error:
+`Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`
+Remove Windows directories from PATH by:
+1. Appending the below to your `/etc/wsl.conf`, creating the file if necessary.
 ```
 [interop]
 appendWindowsPath=false
 ```
-2. Shutdown WSL (in a Windows Command Prompt).
+2. Shutting down WSL (in a Windows Command Prompt).
 ```
 wsl --shutdown
 ```
-3. Bring up a new WSL terminal.
-4. Confirm WIndows paths have been removed
+3. Bringing up a new WSL terminal.
+4. Confirming Windows paths have been removed.
 ```
 $ echo $PATH
 /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/snap/bin
