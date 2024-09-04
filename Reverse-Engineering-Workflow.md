@@ -180,14 +180,16 @@ Dynamic section at offset 0x148 contains 21 entries:
 ```
 
 ## Get a Linux kernel and Root filesystem
+
+### Download them
 Here are some resources for downloading kernels and root filesystems:
 * https://people.debian.org/~aurel32/qemu/
 * https://people.debian.org/~gio/dqib/
 
-### Download the Linux kernel
+#### Download the Linux kernel
 For the TP-Link router I need Linux kernel 2.6.36 compiled for little-endian 32-bit MIPS, however, there isn't one available in the above archives.
 
-### Download the rootfs
+#### Download the rootfs
 Modern Debian uses ext4 as its file system, however Linux kernel 2.6.36 only supports up to ext3.
 There is a Debian squeeze ext3 filesystem available in the above archives, which you could wget:
 ``` bash
