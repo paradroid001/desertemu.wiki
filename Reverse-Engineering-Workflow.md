@@ -283,6 +283,8 @@ n
 Same as toolchain kernel headers
 > Defconfig name
 malta
+> Kernel binary format --->
+vmlinuz
 > Exit
 > Yes to save
 ```
