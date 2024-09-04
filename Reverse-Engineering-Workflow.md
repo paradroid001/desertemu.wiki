@@ -7,7 +7,7 @@ sudo apt install -y \
   binwalk \
   john \
   qemu-user-static \
-  qemu-system-<arch> \
+  qemu-system-mips \
   unzip
 ```
 
