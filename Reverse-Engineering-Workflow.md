@@ -4,11 +4,11 @@
 ## Install Packages
 ```
 sudo apt install -y \
-	binwalk \
-	john \
-	qemu-user-static \
-	qemu-system-<arch> \
-	unzip \
+  binwalk \
+  john \
+  qemu-user-static \
+  qemu-system-<arch> \
+  unzip
 ```
 
 ## Download the firmware
