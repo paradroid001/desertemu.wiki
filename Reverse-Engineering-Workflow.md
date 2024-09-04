@@ -243,12 +243,13 @@ mkdir texinfo && cd texinfo
 wget http://ftp.gnu.org/gnu/texinfo/texinfo-4.13.tar.gz
 tar -xvf texinfo-4.13.tar.gz
 ```
-```
+``` bash
 cd texinfo-4.13
 ./configure
 make
 sudo make install
 ```
+``` bash
 cd ../../
 rm -rf texinfo/
 ```
@@ -259,7 +260,7 @@ chmod -R u+rwx buildroot-2013.02-rc1
 ```
 
 #### Configure the build
-```
+``` bash
 cd buildroot-2013.02-rc1
 ```
 ```
@@ -298,8 +299,8 @@ vmlinuz
 ```
 
 #### Build the kernel and root filesystem
-I was experiencing a write error issue with GCC. I used `tee` with verbosity to get more information on the issue, but coincidentally the build worked. I'm not sure why the build is consistently failing without it (potentially a race condition, buffering, or system resourcing issue - particularly on a VM), nor why it is consistently building with it, however it is a reliable workaround for now.
-```
+I was experiencing a write error issue with GCC. I used `tee` with verbosity to get more information on the issue, but coincidentally the build worked. I'm not sure why the build is consistently failing without it, however I think it's a system resource issue - particularly given I'm compiling in a VM. Regardless, this appears to be a somewhat reliable workaround for now. If a write error occurs during the build you should be able to kick it off where it left off by rerunning the same command.
+``` bash
 make -j1 V=1 2>&1 | tee build.log
 ```
 
