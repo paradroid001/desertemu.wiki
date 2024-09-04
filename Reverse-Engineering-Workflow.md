@@ -336,6 +336,7 @@ output/images/vmlinuz: ELF 32-bit LSB  executable, MIPS, MIPS32 rel2 version 1 (
 ```
 
 ## Create an emulated system to run the binary on
+**NOTE:** The root file system created by Buildroot isn't able to mount the hard drive, so I'm using the debian squeeze ext3 one as a workaround.
 ``` bash
 qemu-system-mipsel \
   -M       malta \
@@ -359,36 +360,36 @@ qemu-system-mipsel
   -M      malta \
   -m      256 \
   -kernel <kernel_image> \
-  -nographic \
   -hda    <disk_image> \
   -net nic,model=e1000 \
   -net user, \
        hostfwd=tcp::2222=:22, \
        hostfwd=tcp::9000-:9000 \
+  -append "root=/dev/hda console=uart0" \
   -no-reboot \
-  -append "root=/dev/hda console=uart0"
+  -nographic
 ```
 
 ## Send the filesystem to the QEMU VM 
 ### Create a tarball of the squashfs-root directory
 ``` bash
-$ tar czf fs.tar.gz squashfs-root/
+tar -czf fs.tar.gz squashfs-root/
 ```
 
 ### Send it to the VM using SCP
 Ideally, this should work in most cases:
 ``` bash
-$ scp -P5555 fs.tar.gz root@127.0.0.1:/root
+scp -P5555 fs.tar.gz root@127.0.0.1:/root
 ```
 
 However, if you get the error `Unable to negotiate with 127.0.0.1 port 5555: no matching host key type found. Their offer: ssh-rsa,ssh-dss`, then you will have to specify an acceptable public key authentication algorithm like so:
 ``` bash
-$ scp -o HostKeyAlgorithms=ssh-rsa -P5555 fs.tar.gz root@127.0.0.1:/root
+scp -o HostKeyAlgorithms=ssh-rsa -P5555 fs.tar.gz root@127.0.0.1:/root
 ```
 
 Another issue can arise if you shutdown the VM and start a new instance, thereby creating a new public key on the VM, triggering a "remote host identification has changed" warning/ error. To get around this, don't check for known hosts like so:
 ``` bash
-$ scp -o HostKeyAlgorithms=ssh-rsa -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q -P5555 fs.tar.gz root@127.0.0.1:/root
+scp -o HostKeyAlgorithms=ssh-rsa -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -q -P5555 fs.tar.gz root@127.0.0.1:/root
 ```
 ## Extract the filesystem on QEMU
 ``` shell
