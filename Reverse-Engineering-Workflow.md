@@ -13,12 +13,12 @@ sudo apt install -y \
 
 ## Download the firmware
 ``` bash
-$ wget "https://static.tp-link.com/upload/firmware/2023/202308/20230807/Archer%20C20(US)_V6_230307.zip"
+wget "https://static.tp-link.com/upload/firmware/2023/202308/20230807/Archer%20C20(US)_V6_230307.zip"
 ```
 
 ## Unzip it
 ``` bash
-$ unzip Archer\ C20\(US\)_V6_230307.zip
+unzip Archer\ C20\(US\)_V6_230307.zip
 Archive:  Archer C20(US)_V6_230307.zip
   inflating: Archer_C20v6_US_0.9.1_4.19_up_boot[230307-rel40660].bin
   inflating: How to upgrade TP-LINK Wireless AC Router(New VI).pdf
@@ -26,7 +26,7 @@ Archive:  Archer C20(US)_V6_230307.zip
 
 ## Analyse its structure
 ``` bash
-$ binwalk Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin
+binwalk Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin
 
 DECIMAL       HEXADECIMAL     DESCRIPTION
 --------------------------------------------------------------------------------
@@ -37,7 +37,7 @@ DECIMAL       HEXADECIMAL     DESCRIPTION
 
 ## Extract the file system
 ``` bash
-$ binwalk -e Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin
+binwalk -e Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin
 
 DECIMAL       HEXADECIMAL     DESCRIPTION
 --------------------------------------------------------------------------------
@@ -47,7 +47,7 @@ DECIMAL       HEXADECIMAL     DESCRIPTION
 ```
 
 ``` bash
-$ ls
+ls
 'Archer C20(US)_V6_230307.zip'
 'Archer_C20v6_US_0.9.1_4.19_up_boot[230307-rel40660].bin'
 'How to upgrade TP-LINK Wireless AC Router(New VI).pdf'
@@ -55,28 +55,28 @@ $ ls
 ```
 
 ``` bash
-$ ls _Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin.extracted/
+ls _Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin.extracted/
 160200.squashfs  20400  20400.7z  squashfs-root  squashfs-root-0
 ```
 
 ``` bash
-$ cd _Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin.extracted/squashfs-root
-$ ls
+cd _Archer_C20v6_US_0.9.1_4.19_up_boot\[230307-rel40660\].bin.extracted/squashfs-root
+ls
 bin  dev  etc  lib  linuxrc  mnt  proc  sbin  sys  usr  var  web
 ```
 
 ### Alternatively, extract the file system with 7zip
 Sometimes, you may need to extract the firmware with another tool, for example if the firmware is a `.img` file. In this case, use 7zip like so:
 ``` bash
-$ 7z x <file>
+7z x <file>
 ```
 
 ## Find the CPU architecture the binary is intended to run on
 ``` bash
-$ ls bin/
+ls bin/
 ash      cat    cp    df     echo  kill   ls     mount    pidof  ping6  rm   sh     umount
 busybox  chmod  date  dmesg  grep  login  mkdir  netstat  ping   ps     sed  sleep
-$ file bin/busybox
+file bin/busybox
 bin/busybox: ELF 32-bit LSB executable, MIPS, MIPS32 rel2 version 1 (SYSV), dynamically linked, interpreter /lib/ld-uClibc.so.0, stripped
 ```
 
@@ -85,7 +85,7 @@ Here we can see that the architecture is little-endian 32-bit MIPS.
 ## Locate files of interest
 ### Passwords
 ``` bash
-$ find . -iname *pass*
+find . -iname *pass*
 ./web/main/password.htm
 ./web/img/login/password.png
 ./etc/passwd.bak
@@ -96,15 +96,15 @@ $ find . -iname *pass*
 
 ### Certificates and Keys
 ``` bash
-$ find . -iname *.pem
-$ find . -iname *rsa*
-$ find . -iname *.cer
+find . -iname *.pem
+find . -iname *rsa*
+find . -iname *.cer
 ./etc/cloud/2048_newroot.cer
 ```
 
 ## Crack passwords with John the Ripper
 ``` bash
-$ john etc/passwd.bak
+john etc/passwd.bak
 Loaded 1 password hash (md5crypt [MD5 32/64 X2])
 Will run 16 OpenMP threads
 Press 'q' or Ctrl-C to abort, almost any other key for status
@@ -115,7 +115,7 @@ Session completed
 ```
 
 ``` bash
-$ john --show etc/passwd.bak
+john --show etc/passwd.bak
 admin:1234:0:0:root:/:/bin/sh
 
 1 password hash cracked, 0 left
@@ -130,12 +130,12 @@ Here we can see a password of 1234 for the admin user in an old `passwd` file.
 
 ## Find the Linux kernel version
 ``` bash
-$ ls lib/modules/
+ls lib/modules/
 afc.ko  ipt_STAT.ko  ipv6_pass_through.ko  kmdir  l2tp_ppp.ko  pppol2tp.ko  pptp.ko  tp_domain.ko
 ```
 
 ``` bash
-$ modinfo lib/modules/tp_domain.ko
+modinfo lib/modules/tp_domain.ko
 filename:       /home/crisp/desertemu/test/firmware/TPLINK-Archer-C20/extractedfs/lib/modules/tp_domain.ko
 alias:          tp_domain
 description:    The domain name tplinklogin.net.
@@ -152,7 +152,7 @@ Here we can see the kernel module is version 2.6.36, compiled for MIPS 32-bit ar
 
 ## Find the required libraries
 ``` bash
-$ readelf -d bin/busybox
+readelf -d bin/busybox
 
 Dynamic section at offset 0x148 contains 21 entries:
   Tag        Type                         Name/Value
@@ -201,50 +201,53 @@ However, because I will need to build a kernel anyway, I'll just build a filesys
 ### Build them with Buildroot
 #### Download and extract Buildroot
 ``` bash
-$ wget https://buildroot.org/downloads/buildroot-2013.02-rc1.tar.gz
-$ tar -xvf buildroot-2013.02-rc1.tar.gz
-$ cd buildroot-2013.02-rc1
+wget https://buildroot.org/downloads/buildroot-2013.02-rc1.tar.gz
+tar -xvf buildroot-2013.02-rc1.tar.gz
+cd buildroot-2013.02-rc1
 ```
 
 #### Install build pre-requisites
 **NOTE:** This list is mostly taken from the mandatory packages in the [buildroot manual](https://buildroot.org/downloads/manual/manual.html). 
 ``` bash
-$ sudo apt install -y \
-	sed \
-	make \
-	binutils \
-	build-essential \
-	diffutils \
-	gcc \
-	g++ \
-	bash \
-	patch \
-	gzip \
-	bzip2 \
-	perl \
-	tar \
-	cpio \
-	unzip \
-	rsync \
-	file \
-	bc \
-	findutils \
-	wget \
-	ncurses-dev \
-        bison \
-        flex \
-        makeinfo \
+sudo apt install -y \
+  sed \
+  make \
+  binutils \
+  build-essential \
+  diffutils \
+  gcc \
+  g++ \
+  bash \
+  patch \
+  gzip \
+  bzip2 \
+  perl \
+  tar \
+  cpio \
+  unzip \
+  rsync \
+  file \
+  bc \
+  findutils \
+  wget \
+  ncurses-dev \
+  bison \
+  flex \
+  makeinfo \
 ```
 
 #### Install texinfo from source
 This is required when using Ubuntu 14.04, because the version in the apt repo (5.2.0) is not backwards compatible and causes errors during the build process.
 ``` bash
-$ wget http://ftp.gnu.org/gnu/texinfo/texinfo-4.13.tar.gz
-$ tar -xvf texinfo-4.13.tar.gz
-$ cd texinfo-4.13
-$ ./configure
-$ make
-$ sudo make install
+mkdir texinfo && cd texinfo 
+wget http://ftp.gnu.org/gnu/texinfo/texinfo-4.13.tar.gz
+tar -xvf texinfo-4.13.tar.gz
+cd texinfo-4.13
+./configure
+make
+sudo make install
+cd ../../
+rm -rf texinfo/
 ```
 
 #### Set user permissions for Buildroot
@@ -254,8 +257,10 @@ chmod -R u+rwx buildroot-2013.02-rc1
 
 #### Configure the build
 ```
-$ cd buildroot-2013.02-rc1
-$ make menuconfig
+cd buildroot-2013.02-rc1
+```
+```
+make menuconfig
 > Target Architecture --->
 MIPS (little endian)
 > Target Architecture Variant --->
@@ -290,8 +295,9 @@ vmlinuz
 ```
 
 #### Build the kernel and root filesystem
+I was experiencing a write error issue with GCC. I used `tee` with verbosity to get more information on the issue, but coincidentally the build worked. I'm not sure why the build is consistently failing without it (potentially a race condition, buffering, or system resourcing issue - particularly on a VM), nor why it is consistently building with it, however it is a reliable workaround for now.
 ```
-$ make -j1 V=1 2>&1 | tee build.log
+make -j1 V=1 2>&1 | tee build.log
 ```
 
 **NOTE:** If you are building with WSL you may get the below path error:
