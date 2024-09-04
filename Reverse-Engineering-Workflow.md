@@ -229,7 +229,7 @@ $ sudo apt install -y \
 
 #### Install texinfo from source
 This is required when using Ubuntu 14.04, because the version in the apt repo (5.2.0) is not backwards compatible and causes errors during the build process.
-```
+``` bash
 $ wget http://ftp.gnu.org/gnu/texinfo/texinfo-4.13.tar.gz
 $ tar -xvf texinfo-4.13.tar.gz
 $ cd texinfo-4.13
@@ -238,46 +238,14 @@ $ make
 $ sudo make install
 ```
 
-#### Display pre-defined build configs
-In newer versions of buildroot, you can run:
-```
-$ make list-defconfigs | grep mips
-  qemu_mips32r2_malta_defconfig       - Build for qemu_mips32r2_malta
-  qemu_mips32r2el_malta_defconfig     - Build for qemu_mips32r2el_malta
-  qemu_mips32r6_malta_defconfig       - Build for qemu_mips32r6_malta
-  qemu_mips32r6el_malta_defconfig     - Build for qemu_mips32r6el_malta
-  qemu_mips64_malta_defconfig         - Build for qemu_mips64_malta
-  qemu_mips64el_malta_defconfig       - Build for qemu_mips64el_malta
-  qemu_mips64r6_malta_defconfig       - Build for qemu_mips64r6_malta
-  qemu_mips64r6el_malta_defconfig     - Build for qemu_mips64r6el_malta
-```
-
-In older versions, you should just list the `configs/` directory:
-```
-$ ls configs/
-armadeus_apf9328_defconfig  calao_snowball_defconfig       pandaboard_defconfig             qemu_ppc_mpc8544ds_defconfig
-arm_foundationv8_defconfig  calao_usb_a9260_defconfig      phy3250_defconfig                qemu_ppc_virtex_ml507_defconfig
-at91rm9200df_defconfig      calao_usb_a9263_defconfig      qemu_arm_nuri_defconfig          qemu_sh4_r2d_defconfig
-at91sam9260dfc_defconfig    calao_usb_a9g20_lpw_defconfig  qemu_arm_versatile_defconfig     qemu_sparc_ss10_defconfig
-at91sam9261ek_defconfig     ea3250_defconfig               qemu_arm_vexpress_defconfig      qemu_x86_64_defconfig
-at91sam9263ek_defconfig     fdi3250_defconfig              qemu_microblazebe_mmu_defconfig  qemu_x86_defconfig
-at91sam9g20dfc_defconfig    integrator926_defconfig        qemu_microblazeel_mmu_defconfig  s6lx9_microboard_defconfig
-atngw100_defconfig          kb9202_defconfig               qemu_mips64_malta_defconfig      sheevaplug_defconfig
-atstk100x_defconfig         mini2440_defconfig             qemu_mipsel_malta_defconfig
-beaglebone_defconfig        mx53loco_defconfig             qemu_mips_malta_defconfig
-calao_qil_a9260_defconfig   nitrogen6x_defconfig           qemu_ppc_g3beige_defconfig
-```
-
-#### Make a build config for the MIPS32 LSB architecture
-```
-$ make qemu_mips32r2el_malta_defconfig
-#
-# configuration written to /mnt/c/develop/buildroot-2024.05.2/.config
-#
+#### Set complete user permissions for buildroot
+``` bash
+chmod -R u+rwx buildroot-2013.02-rc1
 ```
 
 #### Configure the make settings
 ```
+$ cd buildroot-2013.02-rc1
 $ make menuconfig
 > Target Architecture --->
 MIPS (little endian)
@@ -310,12 +278,9 @@ malta
 > Yes to save
 ```
 
-`make uclibc-menuconfig`
 #### Build the kernel
 ```
 $ make -j1 V=1 2>&1 | tee build.log
-$ sudo make modules_install
-$ sudo make install
 ```
 
 **NOTE:** If you get a path error (i.e. `Your PATH contains spaces, TABs, and/or newline (\n) characters. This doesn't work. Fix you PATH.`) while running make, this is because you are using WSL and have spaces in your PATH - yay! Here's how to remove them:
@@ -335,44 +300,14 @@ $ echo $PATH
 /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/snap/bin
 ```
 
-### Manually with make
-
-#### Install pre-requisites
+#### View the created files
 ``` bash
-$ sudo apt install -y \
-	build-essential \
-	make \
-	ncurses-dev
-```
+$ ls output/images
+rootfs.ext2  vmlinux.bin
+$ file output/images/*
+output/images/rootfs.ext2: Linux rev 0.0 ext2 filesystem data, UUID=00000000-0000-0000-0000-000000000000
+output/images/vmlinux.bin: data
 
-#### Download and extract a kernel
-A complete archive of Linux kernels can be found [here](https://mirrors.edge.kernel.org/pub/linux/kernel/). I will download and extract the tarball for 2.6.36.
-``` bash
-$ wget https://mirrors.edge.kernel.org/pub/linux/kernel/v2.6/linux-2.6.36.tar.gz
-$ tar xzf linux-2.6.36.tar.gz
-$ ls
-linux-2.6.36         linux-2.6.36.tar.gz
-$ cd linux-2.6.36
-$ ls
-COPYING        Kbuild       README          block    firmware  init    lib  samples   sound  virt
-CREDITS        MAINTAINERS  REPORTING-BUGS  crypto   fs        ipc     mm   scripts   tools
-Documentation  Makefile     arch            drivers  include   kernel  net  security  usr
-```
-
-```
-$ make menuconfig
-```
-This will launch an interface to customise the kernel configuration. I will leave the default options and select Exit, making sure to save the config.
-
-```
-$ make
-```
-
-If you receive the error `cc1: error: code model kernel does not support PIC mode`, append `-fno-pie` to `KBUILD_CFLAGS += $(KCFLAGS)` in the Makefile like so:
-```
-ifneq ($(KCFLAGS),)
-        $(call warn-assign,CFLAGS)
-        KBUILD_CFLAGS += $(KCFLAGS) -fno-pie
 ```
 
 ### Download the rootfs
