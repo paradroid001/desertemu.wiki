@@ -262,9 +262,37 @@ chmod -R u+rwx buildroot-2013.02-rc1
 ```
 
 #### Configure the build
+Browse the available base configs
 ``` bash
 cd buildroot-2013.02-rc1
+ls configs/
+arm_foundationv8_defconfig     nitrogen6x_defconfig
+armadeus_apf9328_defconfig     pandaboard_defconfig
+at91rm9200df_defconfig         phy3250_defconfig
+at91sam9260dfc_defconfig       qemu_arm_nuri_defconfig
+at91sam9261ek_defconfig        qemu_arm_versatile_defconfig
+at91sam9263ek_defconfig        qemu_arm_vexpress_defconfig
+at91sam9g20dfc_defconfig       qemu_microblazebe_mmu_defconfig
+atngw100_defconfig             qemu_microblazeel_mmu_defconfig
+atstk100x_defconfig            qemu_mips64_malta_defconfig
+beaglebone_defconfig           qemu_mips_malta_defconfig
+calao_qil_a9260_defconfig      qemu_mipsel_malta_defconfig
+calao_snowball_defconfig       qemu_ppc_g3beige_defconfig
+calao_usb_a9260_defconfig      qemu_ppc_mpc8544ds_defconfig
+calao_usb_a9263_defconfig      qemu_ppc_virtex_ml507_defconfig
+calao_usb_a9g20_lpw_defconfig  qemu_sh4_r2d_defconfig
+ea3250_defconfig               qemu_sparc_ss10_defconfig
+fdi3250_defconfig              qemu_x86_64_defconfig
+integrator926_defconfig        qemu_x86_defconfig
+kb9202_defconfig               s6lx9_microboard_defconfig
+mini2440_defconfig             sheevaplug_defconfig
+mx53loco_defconfig
 ```
+Choose the relevant defconfig for our architecture
+```
+make qemu_mipsel_malta_defconfig
+```
+Configure build settings
 ```
 make menuconfig
 > Target Architecture --->
@@ -284,24 +312,47 @@ binutils 2.20.1
 gcc 4.3.x
 > Enable compiler tls support
 y
+< Exit >
 > Filesystem images --->
 > ext2 root filesystem
 y
 > tar the root filesystem
 n
+< Exit >
 > Kernel --->
 > Kernel version --->
 Same as toolchain kernel headers
+> Kernel configuration --->
+Using a defconfig
 > Defconfig name
 malta
 > Kernel binary format --->
-vmlinuz
-> Exit
-> Yes to save
+vmlinux
+< Exit >
+< Exit >
+< Yes > to save
+```
+
+#### Configure networking settings
+```
+make linux-menuconfig
+> Device Drivers --->
+> Network device support --->
+> Ethernet (10 or 100Mbit)
+n
+> Ethernet (1000 Mbit)
+y
+> Ethernet (1000 Mbit) --->
+> Intel(R) PRO/1000 Gigabit Ethernet support
+y
+< Exit >
+< Exit>
+< Exit>
+< Yes > to save
 ```
 
 #### Build the kernel and root filesystem
-I was experiencing a write error issue with GCC. I used `tee` with verbosity to get more information on the issue, but coincidentally the build worked. I'm not sure why the build is consistently failing without it, however I think it's a system resource issue - particularly given I'm compiling in a VM. Regardless, this appears to be a somewhat reliable workaround for now. If a write error occurs during the build you should be able to kick it off where it left off by rerunning the same command.
+I was experiencing a write error issue when building GCC, so used `tee` with verbosity to get more information on the issue, but coincidentally the build worked. I'm not sure why the build is consistently failing without it, however I think it's a system resource issue - particularly given I'm compiling in a VM. Regardless, this appears to be a somewhat reliable workaround for now. If a write error occurs during the build you should be able to kick it off where it left off by rerunning the same command.
 ``` bash
 make -j1 V=1 2>&1 | tee build.log
 ```
