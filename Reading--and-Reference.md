@@ -21,6 +21,8 @@
 ### QEMU:
 - https://github.com/qemus/qemu-docker
 - https://github.com/qemus/qemu-arm
+### Buildroot:
+- [#09 - How To Build QEMU Images With Buildroot - Hardware Hacking Tutorial](https://www.youtube.com/watch?v=O9RHMKJqVTg)
 ### Emulated Linux Kernel:
 - https://github.com/cirosantilli/linux-kernel-module-cheat#userland-assembly
 ### GDB:
